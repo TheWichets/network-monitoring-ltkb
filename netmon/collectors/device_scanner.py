@@ -120,7 +120,7 @@ def scan_devices() -> list[dict]:
     # Thêm trạng thái và thời điểm thấy
     now = datetime.now(timezone.utc).isoformat(timespec="seconds")
     for r in results:
-        r["status"] = "online"  # trả lời ARP => đang sống
+        r["status"] = "up"  # trả lời ARP => đang sống
         r["last_seen"] = now
 
     return results
