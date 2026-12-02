@@ -196,7 +196,6 @@ def save_port_scan(device_id, results, ts = None):
 
 def get_last_open_ports(device_id):
     #Used to detect new/closed ports vs. the previous scan.
-
     with get_connection() as c:
         rows = c.execute(
             """
@@ -208,6 +207,25 @@ def get_last_open_ports(device_id):
             (device_id, device_id)
         ).fetchall()
     return {r["port_number"] for r in rows}
+
+
+def get_last_scan(device_id):
+    """{port_number: state} from the device's latest scan, or None if never scanned.
+    TODO: same MAX(ts) subquery as get_last_open_ports, select port_number + state;
+          no rows -> return None (not {})
+    """
+    with get_connection() as c:
+        rows = c.execute(
+            """
+                SELECT port_number, state FROM ports
+                WHERE device_id = ?
+                AND ts = (SELECT MAX(ts) FROM ports WHERE device_id = ?) 
+            """,
+            (device_id, device_id)
+        ).fetchall()
+    if not rows:
+        return None
+    return {r["port_number"]: r["state"] for r in rows}
 
 
 # ---------------------------------------------------------------- traffic
