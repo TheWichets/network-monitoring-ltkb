@@ -7,14 +7,23 @@ from netmon.database import db
 
 
 def scan_port(ip, port, timeout=config.PORT_SCAN_TIMEOUT):
-    """-> 'open' / 'closed' / 'filtered'
-    TODO: socket + settimeout + connect_ex
-          0 -> open | ECONNREFUSED -> closed | other/timeout -> filtered
-          always close the socket
-    """
+    # Open / Closed / Filtered (no response or timeout)
+    try:
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+            s.settimeout(timeout)
+            result = s.connect_ex((ip, port))
+            if result == 0:
+                return 'open'
+            elif result == errno.ECONNREFUSED:
+                return 'closed'
+            else:
+                return 'filtered'
+    except socket.timeout:
+        return 'filtered'
 
 def get_service(port, proto="tcp"):
     """TODO: socket.getservbyport, None on OSError"""
+    try:
 
 def scan_host(ip, ports=config.COMMON_PORTS):
     """-> [(port, proto, state, service), ...] for EVERY scanned port
