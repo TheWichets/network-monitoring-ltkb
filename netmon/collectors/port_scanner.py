@@ -24,7 +24,7 @@ def scan_port(ip, port, timeout=config.PORT_SCAN_TIMEOUT):
 def get_service(port, proto="tcp"):
     """TODO: socket.getservbyport, None on OSError"""
     try:
-        return socket.getservbyname(port, proto)
+        return socket.getservbyport(port, proto)
     except OSError:
         return None
 

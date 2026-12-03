@@ -2,13 +2,16 @@ import ipaddress
 import psutil
 import socket
 import time
+from __future__ import annotations
 from datetime import datetime, timezone
 from concurrent.futures import ThreadPoolExecutor, TimeoutError as FutureTimeout
 from statistics import mean
 from scapy.all import ARP, Ether, srp, conf
 
+from netmon.collectors.ping_check import ping_host
+
 conf.verb = 0 # Tắt log Scapy
-_dns_pool = ThreadPoolExecutor(max_workers=8)
+_dns_pool = ThreadPoolExecutor(max_workers=32)
 
 def get_local_subnet() -> list[dict] :
     """Find active IPv4 interfaces and calculate their CIDR subnets using psutil."""
@@ -97,13 +100,9 @@ def resolve_hostname(ip:str, timeout: float=1.0) -> str | None:
 
 def _probe(dev: dict) -> dict:
     """Làm giàu thông tin cho MỘT thiết bị (chạy trong thread)."""
-    lat = measure_latency(dev["ip"], port=80, runs=3, timeout=1.0)
-    return {
-        **dev,
-        "hostname": resolve_hostname(dev["ip"]),
-        "latency_ms": lat["avg_ms"],
-        "loss_pct": lat["loss_pct"],
-    }
+    p = ping_host(dev["ip"], count=3)
+    return {**dev, "hostname": resolve_hostname(dev["ip"]),
+        "latency_ms": p["avg_ms"], "loss_pct": p["loss_pct"]}
 
     
 def scan_devices() -> list[dict]:

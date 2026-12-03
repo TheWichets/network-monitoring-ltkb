@@ -3,6 +3,7 @@
 Cũng phát hiện ARP spoofing ngay lúc bắt gói (ARP không có port nên không thành flow).
 Cần quyền admin/root (Windows: cài Npcap)."""
 
+import logging
 import threading
 import time
 from datetime import datetime, timezone
@@ -22,10 +23,7 @@ def _now():
     return datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M:%S')
 
 
-def handle_packet(pkt):
-    """Bắt gói tin, gom thành flow (bộ-5) và lưu vào _flows.
-    Nếu là ARP reply, kiểm tra ARP spoofing ngay và log event.
-    """
+def _handle_packet(pkt):
     if ARP in pkt:
         handle_arp(pkt)
         return
@@ -59,9 +57,19 @@ def handle_packet(pkt):
                 "bytes": 0
             }
             _flows[key] = flow
-        flow["packets"] += 1
-        flow["bytes"] += len(pkt)
-        flow["end_ts"] = now
+            flow["packets"] += 1
+            flow["bytes"] += len(pkt)
+            flow["end_ts"] = now
+    
+
+def handle_packet(pkt):
+    """Bắt gói tin, gom thành flow (bộ-5) và lưu vào _flows.
+    Nếu là ARP reply, kiểm tra ARP spoofing ngay và log event.
+    """
+    try:
+        _handle_packet(pkt)      # rename your current function body to this
+    except Exception as e:
+        logging.exception("handle_packet: %s", e)
 
 
 def handle_arp(pkt):
@@ -109,8 +117,10 @@ def flush_flows(idle_timeout=None):
                 rows.append((start_ts, end_ts, src_ip, src_port, dst_ip, dst_port, proto, flow["packets"], flow["bytes"]))
                 del _flows[key]
     if rows:
-        db.save_flows(rows)
-            
+        try:
+            db.save_flows(rows)
+        except Exception as e:
+            logging.exception("Error saving flows: %s", e)
 
 def _flush_loop(interval):
     # Flush flows định kỳ trong thread riêng, kiểm tra _stop để dừng
@@ -118,7 +128,7 @@ def _flush_loop(interval):
         try:
             flush_flows(idle_timeout=config.FLOW_IDLE_TIMEOUT)
         except Exception as e:
-            print(f"Exception in _flush_loop: {e}")
+            logging.exception("Exception in _flush_loop: %s", e)
 
 def start(iface=None):
     # Bắt sniffer trong thread riêng, flush flows định kỳ, kiểm tra sniffer còn sống, raise nếu chết
@@ -138,7 +148,10 @@ def start(iface=None):
             _stop.set()
             flush_flows()
             raise RuntimeError("Sniffer thread has stopped unexpectedly. Check interface and permissions.")
-    sniffer.stop()
+    try:
+        sniffer.stop()
+    except Exception:
+        pass
     flush_flows()
     
     
