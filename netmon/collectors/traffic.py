@@ -18,10 +18,8 @@ def is_loopback(iface: str) -> bool:
 
 
 def read_counters() -> dict:
-    """TODO: psutil.net_io_counters(pernic=True)
-    -> {iface: (bytes_sent, bytes_recv, packets_sent, packets_recv)}
-    Gợi ý: bỏ loopback ('lo', 'Loopback...'); có thể lọc thêm iface đang down
-    bằng psutil.net_if_stats() (giống get_local_subnet ở device_scanner)."""
+    """-> {iface: (bytes_sent, bytes_recv, packets_sent, packets_recv)}
+    Chỉ lấy 4 trường đầu để khớp với db.save_traffic_batch."""
     stats = psutil.net_if_stats()
     psutil_counters = psutil.net_io_counters(pernic=True)
     result = {}
@@ -36,14 +34,8 @@ def read_counters() -> dict:
 
 
 def collect_once() -> list[tuple]:
-    """TODO:
-      - cur = read_counters()
-      - lần đầu (iface chưa có trong _prev): chỉ lưu baseline, KHÔNG ghi DB
-      - delta = cur - prev cho từng phần tử của tuple
-      - nếu có delta < 0 (reboot / card reset / driver reload) -> coi như baseline mới, bỏ mẫu này
-      - cập nhật _prev = cur
-      - trả list (iface, d_bytes_sent, d_bytes_recv, d_pkts_sent, d_pkts_recv)
-        đúng thứ tự db.save_traffic_batch mong đợi"""
+    """-> [(iface, d_bytes_sent, d_bytes_recv, d_pkts_sent, d_pkts_recv), ...]
+    Lần đầu thấy một iface chỉ lưu baseline, không sinh dòng."""
     cur = read_counters()
     rows = []
     for iface, counters in cur.items():
@@ -64,8 +56,7 @@ def collect_once() -> list[tuple]:
 
 
 def run_traffic_cycle():
-    """TODO: rows = collect_once(); db.save_traffic_batch(rows), bọc try/except
-    để một lần lỗi không làm chết scheduler."""
+    """Gọi định kỳ từ scheduler; lỗi không làm chết scheduler."""
     try:
         rows = collect_once()
         db.save_traffic_batch(rows)
