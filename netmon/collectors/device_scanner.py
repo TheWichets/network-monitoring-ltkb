@@ -1,8 +1,8 @@
+from __future__ import annotations
 import ipaddress
 import psutil
 import socket
 import time
-from __future__ import annotations
 from datetime import datetime, timezone
 from concurrent.futures import ThreadPoolExecutor, TimeoutError as FutureTimeout
 from statistics import mean

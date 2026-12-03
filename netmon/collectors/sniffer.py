@@ -57,9 +57,9 @@ def _handle_packet(pkt):
                 "bytes": 0
             }
             _flows[key] = flow
-            flow["packets"] += 1
-            flow["bytes"] += len(pkt)
-            flow["end_ts"] = now
+        flow["packets"] += 1
+        flow["bytes"] += len(pkt)
+        flow["end_ts"] = now
     
 
 def handle_packet(pkt):
