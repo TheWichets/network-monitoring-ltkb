@@ -3,8 +3,8 @@ import re
 import psutil
 import logging
 import time
+
 from netmon.database import db
-import config   # thêm TRAFFIC_INTERVAL = 10 (giây)
 
 _prev = {}   # iface -> (bytes_sent, bytes_recv, pkts_sent, pkts_recv)
 
@@ -61,7 +61,7 @@ def run_traffic_cycle():
         rows = collect_once()
         db.save_traffic_batch(rows)
     except Exception as e:
-        print(f"Error saving traffic batch: {e}")
+        logging.exception("Lỗi traffic collector: %s", e)
 
 if __name__ == "__main__":
     # TODO test nhanh: gọi collect_once() vài lần, time.sleep(2) giữa các lần,
