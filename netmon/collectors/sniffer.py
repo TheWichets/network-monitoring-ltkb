@@ -136,15 +136,15 @@ def start(iface=None):
     while not _stop.wait(2):
         if not sniffer.thread.is_alive():
             _stop.set()
+            flush_flows()
             raise RuntimeError("Sniffer thread has stopped unexpectedly. Check interface and permissions.")
     sniffer.stop()
     flush_flows()
     
     
 def stop():
-    """TODO: _stop.set(); flush_flows() lần cuối"""
+    """Báo start() dừng; start() sẽ dừng sniffer rồi flush lần cuối."""
     _stop.set()
-    flush_flows(idle_timeout=0)
 
 if __name__ == "__main__":
     from scapy.all import Ether, Raw
