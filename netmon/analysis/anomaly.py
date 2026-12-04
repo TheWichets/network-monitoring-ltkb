@@ -73,7 +73,7 @@ def check_traffic_spike():
     except Exception:
         logging.exception("failed to read interfaces list")
         return
-    for iface in traffics:
+    for iface in ifaces:
         try:
             samples = db.get_recent_traffic(iface, limit=60)
         except Exception:
@@ -82,8 +82,8 @@ def check_traffic_spike():
         if len(samples) < 20:
             continue
         totals = [s['bytes_sent'] + s['bytes_received'] for s in samples] 
-        baseline = statistics.mean(total[:-1])
-        current = total[-1]
+        baseline = statistics.mean(totals[:-1])
+        current = totals[-1]
         
         if current > config.SPIKE_FACTOR * baseline and current > config.SPIKE_MIN_BYTES:
             if _should_alert("traffic_spike", iface):
