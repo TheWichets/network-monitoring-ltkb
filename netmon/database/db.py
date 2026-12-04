@@ -51,7 +51,6 @@ def upsert_device(ip, mac, hostname=None):
                 ip_address = excluded.ip_address,
                 hostname = case WHEN excluded.hostname != 'unknown'
                                 THEN excluded.hostname ELSE devices.hostname END,
-                status = 'up',
                 last_seen = CURRENT_TIMESTAMP
             """,
             (hostname, ip, mac)
