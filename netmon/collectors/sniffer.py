@@ -16,6 +16,8 @@ from netmon.database import db
 _flows = {}                       # key: (src_ip, src_port, dst_ip, dst_port, proto) -> dict
 _lock = threading.Lock()          # callback của sniff và thread flush chạy song song
 _arp_table = {}                   # ip -> mac đã thấy (phát hiện ARP spoofing)
+_syn_counts = {}                  # (src_ip, dst_ip) -> number of SYN-without-ACK
+_syn_since = time.time()          # start of current counting window
 _stop = threading.Event()
 
 
@@ -60,7 +62,23 @@ def _handle_packet(pkt):
         flow["packets"] += 1
         flow["bytes"] += len(pkt)
         flow["end_ts"] = now
-    
+
+        if proto == "TCP" and (int(l4.flags) & 0x12) == 0x02:
+            k = (pkt[IP].src, pkt[IP].dst)
+            _syn_counts[k] = _syn_counts.get(k, 0) + 1
+
+
+def pop_syn_count():
+    """-> (counts_dict, elapsed_seconds). Resets the window."""
+    global _syn_since
+    with _lock:
+        now = time.time()
+        snapshot = dict(_syn_counts)
+        elapsed = now - _syn_since
+        _syn_counts.clear()
+        _syn_since = now
+    return (snapshot, elapsed)
+
 
 def handle_packet(pkt):
     """Bắt gói tin, gom thành flow (bộ-5) và lưu vào _flows.
@@ -122,6 +140,7 @@ def flush_flows(idle_timeout=None):
         except Exception as e:
             logging.exception("Error saving flows: %s", e)
 
+
 def _flush_loop(interval):
     # Flush flows định kỳ trong thread riêng, kiểm tra _stop để dừng
     while not _stop.wait(interval):
@@ -129,6 +148,7 @@ def _flush_loop(interval):
             flush_flows(idle_timeout=config.FLOW_IDLE_TIMEOUT)
         except Exception as e:
             logging.exception("Exception in _flush_loop: %s", e)
+
 
 def start(iface=None):
     # Bắt sniffer trong thread riêng, flush flows định kỳ, kiểm tra sniffer còn sống, raise nếu chết
