@@ -16,6 +16,7 @@ from netmon.database import db
 _flows = {}                       # key: (src_ip, src_port, dst_ip, dst_port, proto) -> dict
 _lock = threading.Lock()          # callback của sniff và thread flush chạy song song
 _arp_table = {}                   # ip -> mac đã thấy (phát hiện ARP spoofing)
+_arp_alerted = {}                 # ip -> last alert time
 _syn_counts = {}                  # (src_ip, dst_ip) -> number of SYN-without-ACK
 _syn_since = time.time()          # start of current counting window
 _stop = threading.Event()
@@ -101,8 +102,10 @@ def handle_arp(pkt):
         if old_mac is None:
             _arp_table[ip] = mac
         elif old_mac != mac:
-            alert = f"ARP spoofing detected: IP {ip} was {old_mac}, now {mac}"
             _arp_table[ip] = mac
+            if time.time() - _arp_alerted(ip, 0) > config.ALERT_COOLDOWN:
+                _arp_alerted[ip] = time.time()
+                alert = f"ARP spoofing detected: IP {ip} was {old_mac}, now {mac}"
     if alert:
         try:
             db.log_event(
@@ -112,7 +115,7 @@ def handle_arp(pkt):
                 src_ip = ip
             )
         except Exception as e:
-            print(f"Exception while logging ARP spoofing event: {e}")
+            logging.exception(f"Exception while logging ARP spoofing event: {e}")
 
 
 def flush_flows(idle_timeout=None):
@@ -154,7 +157,7 @@ def start(iface=None):
     # Bắt sniffer trong thread riêng, flush flows định kỳ, kiểm tra sniffer còn sống, raise nếu chết
     _stop.clear()
     iface = iface or config.SNIFF_IFACE
-    for d in db.get_devices():
+    for d in sorted(db.get_devices(), key=lambda d: d["last_seen"] or ""):
         _arp_table[d["ip_address"]] = d["mac_address"]
     thread = threading.Thread(target=_flush_loop, args=(config.FLOW_FLUSH_INTERVAL,), daemon=True)
     thread.start()
