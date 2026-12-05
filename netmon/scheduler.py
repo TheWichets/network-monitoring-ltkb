@@ -6,7 +6,7 @@ import time
 import config
 from netmon.database import db
 from netmon.collectors import port_scanner, traffic, sniffer, monitor
-# from netmon.analysis import anomaly          # TODO: run_checks
+from netmon.analysis import anomaly
 
 _stop = threading.Event()
 _threads = []
