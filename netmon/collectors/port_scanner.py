@@ -6,20 +6,21 @@ import config                     # TODO: adjust if config.py lives elsewhere
 from netmon.database import db
 import logging
 
-def scan_port(ip, port, timeout=config.PORT_SCAN_TIMEOUT):
+def scan_port(ip, port, timeout=config.PORT_SCAN_TIMEOUT, retries=1):
     # Open / Closed / Filtered (no response or timeout)
-    try:
-        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
-            s.settimeout(timeout)
-            result = s.connect_ex((ip, port))
-            if result == 0:
-                return 'open'
-            elif result == errno.ECONNREFUSED:
-                return 'closed'
-            else:
-                return 'filtered'
-    except OSError:
-        return 'filtered'
+    for _ in range(retries + 1):
+        try:
+            with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+                s.settimeout(timeout)
+                result = s.connect_ex((ip, port))
+        except OSError:
+            result = -1
+        if result == 0:
+            return 'open'
+        if result == errno.ECONNREFUSED:
+            return 'closed'
+    return 'filtered'
+
 
 def get_service(port, proto="tcp"):
     """TODO: socket.getservbyport, None on OSError"""
@@ -27,6 +28,7 @@ def get_service(port, proto="tcp"):
         return socket.getservbyport(port, proto)
     except OSError:
         return None
+
 
 def scan_host(ip, ports=config.COMMON_PORTS):
     """-> [(port, proto, state, service), ...] for EVERY scanned port
@@ -38,28 +40,22 @@ def scan_host(ip, ports=config.COMMON_PORTS):
             (port, 'tcp', scan_port(ip, port), get_service(port)), ports))
     return results
 
+
 def diff_ports(old, results):
     """old: {port: state}; results: output of scan_host -> (opened, closed) sets
-    closed only counts ports that were actually scanned this time
+    closed = was open and is now explicitly refused (state == 'closed');
+    a timeout ('filtered') is not treated as closed.
     """
     new = {port: state for port, proto, state, service in results}
     old_open = {port for port, state in old.items() if state == 'open'}
     new_open = {port for port, state in new.items() if state == 'open'}
-    scanned = set(port for port, proto, state, service in results)
     opened = new_open - old_open
-    closed = (old_open & scanned) - new_open
+    closed = {p for p in old_open if new.get(p) == 'closed'}
     return (opened, closed)
+
 
 def scan_device(dev, ports=config.COMMON_PORTS):
     """dev: a row dict from db.get_devices()
-    TODO in order:
-      1. old = db.get_last_scan(dev["id"])
-      2. results = scan_host(dev["ip_address"], ports)
-      3. old is None -> baseline (one 'info' event at most, or only SENSITIVE_PORTS)
-         else diff_ports -> db.log_event("port_open" / "port_closed", severity, msg,
-                                         device_id=dev["id"], src_ip=dev["ip_address"])
-         note log_event order: (type_, severity, message, device_id, src_ip, dst_ip)
-      4. db.save_port_scan(dev["id"], results)   # last, after the diff
     """
     old = db.get_last_scan(dev["id"])
     results = scan_host(dev["ip_address"], ports)
