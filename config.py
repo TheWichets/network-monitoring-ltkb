@@ -19,3 +19,5 @@ SPIKE_MIN_BYTES = 1_000_000  # bỏ qua nếu tuyệt đối còn quá nhỏ
 TRAFFIC_INTERVAL = 5
 ALERT_COOLDOWN = 600         # giây: cùng (type, key) không báo lại trước ngưỡng này
 UNKNOWN_DEVICE_COOLDOWN = 3600
+EPHEMERAL_PORT_MIN = 32768
+SYN_RATE_THRESHOLD = 100
