@@ -68,7 +68,7 @@ def _handle_packet(pkt):
             _syn_counts[k] = _syn_counts.get(k, 0) + 1
 
 
-def pop_syn_count():
+def pop_syn_counts():
     """-> (counts_dict, elapsed_seconds). Resets the window."""
     global _syn_since
     with _lock:
