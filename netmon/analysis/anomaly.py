@@ -20,7 +20,7 @@ def _should_alert(type_, key, cooldown=None) -> bool:
     k =  (type_, key)
     now = time.time()
     cooldown = config.ALERT_COOLDOWN if cooldown is None else cooldown
-    if k not in _last_alert or (now - _last_alert[k]) >= config.ALERT_COOLDOWN:
+    if k not in _last_alert or (now - _last_alert[k]) >= cooldown:
         _last_alert[k] = now
         return True
     return False
