@@ -5,6 +5,7 @@ ARP spoofing đã được sniffer.handle_arp xử lý ngay lúc bắt gói, kh�
 import logging
 import time
 import statistics
+import ipaddress
 from collections import defaultdict
 
 import config
