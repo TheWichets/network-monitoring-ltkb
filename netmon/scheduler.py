@@ -56,7 +56,7 @@ JOBS = [
     ("ping", monitor.ping_cycle, 30, True),
     ("port_scan", port_scanner.run_scan_cycle, config.PORT_SCAN_INTERVAL, False),
     ("traffic", traffic.run_traffic_cycle, 5, True),
-    ("anomaly", anomaly.run_checks, 30),
+    ("anomaly", anomaly.run_checks, 30, True),
     ("purge", db.purge_old_data, 3600, False)
 ]
 
@@ -91,5 +91,5 @@ def stop(timeout=15):
     for t in _threads:
         t.join(timeout=max(0, deadline - time.monotonic()))
         if t.is_alive():
-            logging.warning("Thread $s did not stop in time", t.name)
+            logging.warning("Thread %s did not stop in time", t.name)
     _threads.clear()
