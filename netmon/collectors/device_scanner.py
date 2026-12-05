@@ -27,7 +27,7 @@ def get_local_subnet() -> list[dict] :
         for addr in addr_list:
             if addr.family != socket.AF_INET or not addr.netmask:
                 continue # skip non ipv4 or has no netmask 
-            if addr.address.startswith(("127,", "169.254.")):
+            if addr.address.startswith(("127.", "169.254.")):
                 continue # skip loopback / linklocal
             network = ipaddress.IPv4Network(f"{addr.address}/{addr.netmask}", strict=False)
             if network.prefixlen < 22 or network.prefixlen > 30:
