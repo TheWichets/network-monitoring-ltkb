@@ -5,9 +5,10 @@ ARP spoofing đã được sniffer.handle_arp xử lý ngay lúc bắt gói, kh�
 import logging
 import time
 import statistics
+from collections import defaultdict
 
 import config
-from netmon.collectors import traffic
+from netmon.collectors import device_scanner, sniffer, traffic
 from netmon.database import db
 
 _last_alert = {}             # (type_, key) -> timestamp lần báo gần nhất
@@ -23,6 +24,16 @@ def _should_alert(type_, key, cooldown=None) -> bool:
         _last_alert[k] = now
         return True
     return False
+
+
+def _own_ips():
+    ips = {"127.0.0.1"}
+    try:
+        for subnet in device_scanner.get_local_subnet():
+            ips.add(subnet["ip"])
+    except Exception:
+        logging.exception("failed to read local IPs")
+    return ips
 
 
 def check_unknown_devices():
@@ -53,14 +64,79 @@ def check_scan_activity():
       - port_count >= PORTSCAN_PORT_THRESHOLD -> port scan
     -> log_event("port_scan_suspected", "warning"/"critical", msg, src_ip=...)
     Cân nhắc: loại trừ IP của chính máy chạy NetMon (port_scanner của bạn sẽ tự kích hoạt cảnh báo này!)."""
-    
-    
+    own = _own_ips()
+    try:
+        rows_fanout_host = db.get_fanout_hosts(config.FANOUT_WINDOW_MIN, config.FANOUT_THRESHOLD)
+        for r in rows_fanout_host:
+            if r["src_ip"] in own:
+                continue
+            if _should_alert("network_sweep", r["src_ip"]):
+                severity = "critical" if r["dest_count"] >= 3 * config.FANOUT_THRESHOLD else "warning"
+                try:
+                    db.log_event(
+                        "network_sweep_suspected",
+                        severity,
+                        f"Network sweep suspected from {r['src_ip']}: "
+                        f"{r['dest_count']} destinations in {config.FANOUT_WINDOW_MIN} minutes",
+                        src_ip = r["src_ip"]
+                    )
+                except Exception:
+                    logging.exception("failed to log network sweep")
+    except Exception:
+        logging.exception("failed to get fanout hosts")
+    try:
+        rows_portscan_hosts = db.get_portscan_hosts(config.FANOUT_WINDOW_MIN, config.PORTSCAN_PORT_THRESHOLD, config.EPHEMERAL_PORT_MIN)
+        for r in rows_portscan_hosts:
+            if r["src_ip"] in own:
+                continue
+            if _should_alert("port_scan", f"{r['src_ip']}->{r['dst_ip']}"):
+                severity = "critical" if r["port_count"] >= 3 * config.PORTSCAN_PORT_THRESHOLD else "warning"
+                try:
+                    db.log_event(
+                        "port_scan_suspected",
+                        severity,
+                        f"Port scan suspected from {r['src_ip']} against {r['dst_ip']}: "
+                        f"{r['port_count']} ports in {config.FANOUT_WINDOW_MIN} minutes",
+                        src_ip = r["src_ip"],
+                        dst_ip = r["dst_ip"]
+                    )
+                except Exception:
+                    logging.exception("failed to log port scan")
+    except Exception:
+        logging.exception("failed to get portscan hosts")
+
 
 def check_syn_flood():
     """TODO: cần dữ liệu SYN. Hiện sniffer KHÔNG lưu tcp_flags vào flows, nên chưa làm được.
     Hướng: (a) sniffer đếm SYN-không-ACK theo src_ip/dst_ip trong cửa sổ ngắn rồi flush,
     hoặc (b) lưu cờ TCP vào flow. Chọn 1 trước khi viết hàm này."""
+    try:
+        counts, elapsed = sniffer.pop_syn_counts()
+    except Exception:
+        logging.exception("failed to read SYN counters")
+        return
+    if not counts or elapsed <= 0:
+        return
+    total = defaultdict(int) # dst_ip -> total SYNs
+    sources = defaultdict(set) # dst_ip -> set of src_ips
+    for (src, dst), n in counts.items():
+        total[dst] += n
+        sources[dst].add(src)
 
+    for dst, n in total.items():
+        rate = n / elapsed
+        if rate >= config.SYN_RATE_THRESHOLD and _should_alert("syn_flood", dst):
+            try:
+                db.log_event(
+                    "syn_flood_suspected",
+                    "critical",
+                    f"SYN flood suspected towards {dst}: "
+                    f"{rate:.0f} SYN/s from {len(sources[dst])} source(s)",
+                    dst_ip=dst,
+                )
+            except Exception:
+                logging.exception("failed to log syn_flood for %s", dst)
+                
 
 def check_traffic_spike():
     """TODO: với mỗi iface, db.get_recent_traffic(iface, limit=N)
@@ -93,16 +169,17 @@ def check_traffic_spike():
                         "warning",
                         f"Traffic spike on {iface}: "
                         f"{current / config.TRAFFIC_INTERVAL / 1024:.0f} KB/s"
-                        f"(baseline {baseline / config.TRAFFIC_INTERVAL / 1024:.f} KB/s)"
+                        f"(baseline {baseline / config.TRAFFIC_INTERVAL / 1024:.0f} KB/s)"
                     )
                 except Exception:
                     logging.exception("failed to log traffic_spike for %s", iface)
+                    
 
 def run_checks():
     """Entry point cho scheduler. Mỗi check bọc try/except riêng
     để một check lỗi không làm hỏng các check còn lại."""
     for check in (check_unknown_devices, check_scan_activity,
-                  check_traffic_spike):          # thêm check_syn_flood sau
+                  check_traffic_spike, check_syn_flood):          # thêm check_syn_flood sau
         try:
             check()
         except Exception:
