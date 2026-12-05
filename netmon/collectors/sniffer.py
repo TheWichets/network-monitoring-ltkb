@@ -103,7 +103,7 @@ def handle_arp(pkt):
             _arp_table[ip] = mac
         elif old_mac != mac:
             _arp_table[ip] = mac
-            if time.time() - _arp_alerted(ip, 0) > config.ALERT_COOLDOWN:
+            if time.time() - _arp_alerted.get(ip, 0) > config.ALERT_COOLDOWN:
                 _arp_alerted[ip] = time.time()
                 alert = f"ARP spoofing detected: IP {ip} was {old_mac}, now {mac}"
     if alert:
