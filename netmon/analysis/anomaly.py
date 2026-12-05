@@ -36,6 +36,15 @@ def _own_ips():
     return ips
 
 
+def _lan_like():
+    out = []
+    for s in device_scanner.get_local_subnet():
+        net = ipaddress.IPv4Network(s["cidr"])
+        n = max(1, net.prefixlen // 8)          # /24 -> 3 octets, /16 -> 2
+        out.append(".".join(str(net.network_address).split(".")[:n]) + ".%")
+    return out
+
+
 def check_unknown_devices():
     """TODO: devices có is_known == 0 và status == 'up'
     -> log_event("unknown_device", "warning", ...) (có cooldown).
@@ -66,7 +75,7 @@ def check_scan_activity():
     Cân nhắc: loại trừ IP của chính máy chạy NetMon (port_scanner của bạn sẽ tự kích hoạt cảnh báo này!)."""
     own = _own_ips()
     try:
-        rows_fanout_host = db.get_fanout_hosts(config.FANOUT_WINDOW_MIN, config.FANOUT_THRESHOLD)
+        rows_fanout_host = db.get_fanout_hosts(config.FANOUT_WINDOW_MIN, config.FANOUT_THRESHOLD, _lan_like())
         for r in rows_fanout_host:
             if r["src_ip"] in own:
                 continue
@@ -155,11 +164,12 @@ def check_traffic_spike():
         except Exception:
             logging.exception("failed to get recent traffic")
             continue
-        if len(samples) < 20:
+        WINDOW = 6
+        if len(samples) < 20 + WINDOW:
             continue
         totals = [s['bytes_sent'] + s['bytes_received'] for s in samples] 
-        baseline = statistics.mean(totals[:-1])
-        current = totals[-1]
+        baseline = statistics.mean(totals[:-WINDOW])
+        current = max(totals[-WINDOW:])
         
         if current > config.SPIKE_FACTOR * baseline and current > config.SPIKE_MIN_BYTES:
             if _should_alert("traffic_spike", iface):

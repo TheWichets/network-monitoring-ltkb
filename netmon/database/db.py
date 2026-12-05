@@ -296,22 +296,22 @@ def get_top_talkers(minutes=60, limit=10):
     return [dict(r) for r in rows]
 
 
-def get_fanout_hosts(minutes=10, threshold=50):
+def get_fanout_hosts(minutes=10, threshold=50, dst_like=None):
+    sql = """
+        SELECT src_ip,
+               COUNT(DISTINCT dst_ip)   AS dest_count,
+               COUNT(DISTINCT dst_port) AS port_count
+        FROM flows
+        WHERE start_ts >= datetime('now', ?)
+    """
+    params = [f"-{int(minutes)} minutes"]
+    if dst_like:
+        sql += " AND (" + " OR ".join("dst_ip LIKE ?" for _ in dst_like) + ")"
+        params += dst_like
+    sql += " GROUP BY src_ip HAVING dest_count >= ? ORDER BY dest_count DESC"
+    params.append(threshold)
     with get_connection() as c:
-        rows = c.execute(
-            """
-            SELECT src_ip,
-                   COUNT(DISTINCT dst_ip)   AS dest_count,
-                   COUNT(DISTINCT dst_port) AS port_count
-            FROM flows
-            WHERE start_ts >= datetime('now', ?)
-            GROUP BY src_ip
-            HAVING dest_count >= ?
-            ORDER BY dest_count DESC
-            """,
-            (f"-{int(minutes)} minutes", threshold),
-        ).fetchall()
-    return [dict(r) for r in rows]
+        return [dict(r) for r in c.execute(sql, params).fetchall()]
 
 
 def get_portscan_hosts(minutes=10, threshold=30, port_max=32768):
