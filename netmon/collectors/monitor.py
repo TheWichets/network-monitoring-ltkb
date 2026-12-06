@@ -48,6 +48,13 @@ def ping_cycle():
     3. for dev, r in zip(devices, results): _apply_result(dev, r)
     """
     devices = db.get_devices()
+    latest = {}
+    for d in devices:
+        key = (d["last_seen"] or "", d["id"])
+        cur = latest.get(d["ip_address"])
+        if cur is None or key > (cur["last_seen"] or "", cur["id"]):
+            latest[d["ip_address"]] = d
+    devices = list(latest.values()) 
     if not devices:
         return
     results = check_many([d["ip_address"] for d in devices])

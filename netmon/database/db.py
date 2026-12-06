@@ -55,6 +55,11 @@ def upsert_device(ip, mac, hostname=None):
             """,
             (hostname, ip, mac)
         )
+        c.execute(
+            "UPDATE devices SET status = 'down' "
+            "WHERE ip_address = ? AND mac_address != ? AND status != 'down'",
+            (ip, mac),
+        )
         device_id = c.execute(
             "SELECT id FROM devices WHERE mac_address = ?", (mac,)
         ).fetchone()["id"]
