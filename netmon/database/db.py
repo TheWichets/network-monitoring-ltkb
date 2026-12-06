@@ -126,6 +126,8 @@ def log_ping(device_id, status, latency_ms=None):
             (device_id,)
         ).fetchone()
         previous_status = row["status"] if row else None
+        if row is None:
+            return None
         c.execute(
             """
                 INSERT INTO pings_log (device_id, status, latency_ms)
