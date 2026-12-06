@@ -49,7 +49,7 @@ def diff_ports(old, results):
     new = {port: state for port, proto, state, service in results}
     old_open = {port for port, state in old.items() if state == 'open'}
     new_open = {port for port, state in new.items() if state == 'open'}
-    opened = new_open - old_open
+    opened = {p for p in new_open if old.get(p) in (None, "closed")}
     closed = {p for p in old_open if new.get(p) == 'closed'}
     return (opened, closed)
 
