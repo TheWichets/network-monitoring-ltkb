@@ -35,7 +35,7 @@ def ping_once(ip: str, timeout_ms: int = 1000) -> float | None:
     start = time.perf_counter()
     try:
         proc = subprocess.run(
-            cmd, capture_output=True, text=True,
+            cmd, capture_output=True, text=True, errors="replace",
             timeout=timeout_ms / 1000 + 2,
         )
     except (subprocess.TimeoutExpired, FileNotFoundError):
