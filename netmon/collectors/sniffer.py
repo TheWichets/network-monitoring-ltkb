@@ -165,6 +165,7 @@ def start(iface=None):
     sniffer.start()
     time.sleep(1)
     if not sniffer.thread.is_alive():
+        _stop.set()
         raise RuntimeError(f"Sniffer thread not alive. Check interface '{iface}' and permissions (admin/root).")
     while not _stop.wait(2):
         if not sniffer.thread.is_alive():
