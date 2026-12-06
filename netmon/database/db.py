@@ -303,15 +303,16 @@ def get_top_talkers(minutes=60, limit=10):
     return [dict(r) for r in rows]
 
 
-def get_fanout_hosts(minutes=10, threshold=50, dst_like=None):
+def get_fanout_hosts(minutes=10, threshold=50, dst_like=None, port_max=32768):
     sql = """
         SELECT src_ip,
                COUNT(DISTINCT dst_ip)   AS dest_count,
                COUNT(DISTINCT dst_port) AS port_count
         FROM flows
         WHERE start_ts >= datetime('now', ?)
+        AND (dst_port IS NULL OR dst_port < ?)
     """
-    params = [f"-{int(minutes)} minutes"]
+    params = [f"-{int(minutes)} minutes", port_max]
     if dst_like:
         sql += " AND (" + " OR ".join("dst_ip LIKE ?" for _ in dst_like) + ")"
         params += dst_like

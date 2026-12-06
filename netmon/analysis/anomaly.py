@@ -76,7 +76,7 @@ def check_scan_activity():
     Cân nhắc: loại trừ IP của chính máy chạy NetMon (port_scanner của bạn sẽ tự kích hoạt cảnh báo này!)."""
     own = _own_ips()
     try:
-        rows_fanout_host = db.get_fanout_hosts(config.FANOUT_WINDOW_MIN, config.FANOUT_THRESHOLD, _lan_like())
+        rows_fanout_host = db.get_fanout_hosts(config.FANOUT_WINDOW_MIN, config.FANOUT_THRESHOLD, _lan_like(), config.EPHEMERAL_PORT_MIN)
         for r in rows_fanout_host:
             if r["src_ip"] in own:
                 continue
