@@ -1,7 +1,7 @@
 from flask import Blueprint, jsonify, request, render_template
 from netmon.database import db
 
-bp = Blueprint("web", __name__)
+bp = Blueprint("web", __name__, template_folder="templates", static_folder="static")
 
 @bp.get("/")
 def dashboard():
@@ -12,14 +12,14 @@ def dashboard():
 def api_devices():
     devices = db.get_devices()
     for dev in devices:
-        ping = db.get_latest_ping(d["id"])
+        ping = db.get_latest_ping(dev["id"])
         dev["latency_ms"] = ping["latency_ms"] if ping else None
     return jsonify(devices)
 
 
 @bp.post("/api/events/<int:event_id>/ack")
 def api_ack(event_id):
-    if db.acknowledge_event(event_id) is False:
+    if not db.acknowledge_event(event_id):
         return jsonify(error="not found"), 404
     return jsonify({"ok": True})
 
@@ -37,9 +37,9 @@ def api_traffic():
     #       db.get_recent_traffic(iface, limit)
     #       Lưu ý: mỗi dòng là DELTA trong TRAFFIC_INTERVAL giây
     #       -> tốc độ = bytes / config.TRAFFIC_INTERVAL (tính ở đây hoặc ở JS)
-    ...
+    iface = request.args.get("iface")
     
-
+    
 
 @bp.route("/api/top-talkers")
 def api_top_talkers():
@@ -51,12 +51,6 @@ def api_top_talkers():
 def api_events():
     # TODO: đọc limit, severity, unack (bool) từ query string
     #       db.get_recent_events(limit, severity, unacknowledged_only=...)
-    ...
-
-
-@bp.route("/api/events/<int:event_id>/ack", methods=["POST"])
-def api_ack(event_id):
-    # TODO: if not db.acknowledge_event(event_id): abort(404)
     ...
 
 
