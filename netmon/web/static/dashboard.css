@@ -1,0 +1,755 @@
+
+/* =========================================
+   1. GLOBAL
+========================================= */
+
+:root {
+    --bg-main: #0b1120;
+    --bg-sidebar: #080e1b;
+    --bg-panel: #111b2e;
+    --bg-card: #162238;
+    --bg-hover: #1d2b43;
+
+    --border: #24334c;
+
+    --text-primary: #e5edf8;
+    --text-secondary: #8b9bb4;
+    --text-muted: #62738d;
+
+    --accent: #3b82f6;
+    --green: #22c55e;
+    --orange: #f59e0b;
+    --red: #ef4444;
+
+    --radius: 12px;
+}
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+html {
+    scroll-behavior: smooth;
+    scroll-padding-top: 90px;
+}
+
+body {
+    font-family: Inter, "Segoe UI", Arial, sans-serif;
+    background: var(--bg-main);
+    color: var(--text-primary);
+    min-height: 100vh;
+}
+
+a {
+    color: inherit;
+    text-decoration: none;
+}
+
+button {
+    font: inherit;
+}
+
+
+/* =========================================
+   2. MAIN LAYOUT
+========================================= */
+
+.app {
+    display: flex;
+    min-height: 100vh;
+}
+
+
+/* =========================================
+   3. SIDEBAR
+========================================= */
+
+.sidebar {
+    width: 250px;
+    min-width: 250px;
+    height: 100vh;
+
+    position: fixed;
+    top: 0;
+    left: 0;
+
+    display: flex;
+    flex-direction: column;
+
+    background: var(--bg-sidebar);
+    border-right: 1px solid var(--border);
+
+    padding: 25px 16px;
+    z-index: 100;
+}
+
+.brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+
+    padding: 0 10px 32px;
+}
+
+.brand-icon {
+    width: 40px;
+    height: 40px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    border-radius: 10px;
+
+    background: linear-gradient(135deg, #2563eb, #06b6d4);
+
+    color: white;
+    font-size: 22px;
+    font-weight: 800;
+}
+
+.brand h2 {
+    font-size: 17px;
+    font-weight: 700;
+}
+
+.brand span {
+    display: block;
+    margin-top: 4px;
+
+    color: var(--text-secondary);
+    font-size: 11px;
+}
+
+.navigation {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.nav-label {
+    padding: 0 12px;
+    margin-bottom: 12px;
+
+    color: var(--text-muted);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1.3px;
+}
+
+.nav-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+
+    padding: 12px;
+
+    border-radius: 8px;
+
+    color: var(--text-secondary);
+    font-size: 13px;
+
+    transition: 0.2s;
+}
+
+.nav-item span {
+    width: 18px;
+    text-align: center;
+    font-size: 17px;
+}
+
+.nav-item:hover {
+    background: var(--bg-hover);
+    color: var(--text-primary);
+}
+
+.nav-item.active {
+    background: rgba(59, 130, 246, 0.15);
+    color: #60a5fa;
+    font-weight: 600;
+}
+
+.sidebar-footer {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+
+    margin-top: auto;
+    padding: 16px 10px;
+
+    border-top: 1px solid var(--border);
+}
+
+.connection-indicator {
+    width: 9px;
+    height: 9px;
+
+    background: var(--orange);
+    border-radius: 50%;
+}
+
+.sidebar-footer strong {
+    display: block;
+    font-size: 11px;
+}
+
+.sidebar-footer small {
+    display: block;
+    margin-top: 5px;
+
+    color: var(--text-secondary);
+    font-size: 10px;
+}
+
+
+/* =========================================
+   4. MAIN CONTENT
+========================================= */
+
+.main-content {
+    width: calc(100% - 250px);
+    margin-left: 250px;
+
+    padding: 30px 35px;
+    min-width: 0;
+}
+
+.topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+
+    margin-bottom: 35px;
+}
+
+.topbar h1 {
+    font-size: 25px;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+}
+
+.topbar p {
+    margin-top: 7px;
+
+    color: var(--text-secondary);
+    font-size: 13px;
+}
+
+.topbar-right {
+    display: flex;
+    align-items: center;
+    gap: 22px;
+}
+
+.system-time {
+    text-align: right;
+}
+
+.system-time span {
+    display: block;
+    color: var(--text-secondary);
+    font-size: 11px;
+}
+
+.system-time strong {
+    display: block;
+    margin-top: 4px;
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
+}
+
+.user-avatar {
+    width: 38px;
+    height: 38px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    border-radius: 50%;
+    background: #253c60;
+
+    color: #93c5fd;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+
+/* =========================================
+   5. SECTION
+========================================= */
+
+.dashboard-section {
+    margin-bottom: 28px;
+}
+
+.section-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+
+    gap: 15px;
+    margin-bottom: 18px;
+}
+
+.section-heading h2 {
+    font-size: 16px;
+    font-weight: 650;
+}
+
+.section-heading p {
+    margin-top: 5px;
+
+    color: var(--text-secondary);
+    font-size: 11px;
+}
+
+.last-updated {
+    color: var(--text-muted);
+    font-size: 11px;
+}
+
+.section-tag {
+    padding: 5px 9px;
+
+    border: 1px solid var(--border);
+    border-radius: 5px;
+
+    color: var(--text-secondary);
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.8px;
+}
+
+
+/* =========================================
+   6. STAT CARDS
+========================================= */
+
+.stats-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.stat-card {
+    padding: 20px;
+
+    background: var(--bg-panel);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+
+    transition: border-color 0.2s, transform 0.2s;
+}
+
+.stat-card:hover {
+    border-color: #3b82f6;
+    transform: translateY(-2px);
+}
+
+.stat-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+
+    color: var(--text-secondary);
+    font-size: 12px;
+}
+
+.stat-icon {
+    width: 29px;
+    height: 29px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    border-radius: 8px;
+
+    background: rgba(59, 130, 246, 0.12);
+    color: #60a5fa;
+}
+
+.stat-icon.green {
+    color: var(--green);
+    background: rgba(34, 197, 94, 0.12);
+}
+
+.stat-icon.orange {
+    color: var(--orange);
+    background: rgba(245, 158, 11, 0.12);
+}
+
+.stat-icon.red {
+    color: var(--red);
+    background: rgba(239, 68, 68, 0.12);
+}
+
+.stat-value {
+    display: block;
+    margin: 17px 0 7px;
+
+    font-size: 29px;
+    font-weight: 700;
+    letter-spacing: -1px;
+
+    font-variant-numeric: tabular-nums;
+}
+
+.stat-card > small {
+    color: var(--text-muted);
+    font-size: 11px;
+}
+
+
+/* =========================================
+   7. PANELS
+========================================= */
+
+.panel {
+    padding: 22px;
+
+    background: var(--bg-panel);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+
+    min-width: 0;
+}
+
+.panel h3 {
+    font-size: 13px;
+    font-weight: 600;
+}
+
+
+/* =========================================
+   8. NETWORK TRAFFIC
+========================================= */
+
+.traffic-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(250px, 1fr);
+    gap: 16px;
+}
+
+.traffic-panel {
+    min-height: 290px;
+}
+
+.traffic-summary {
+    display: flex;
+    gap: 45px;
+    margin-bottom: 25px;
+}
+
+.traffic-metric span {
+    display: block;
+
+    color: var(--text-secondary);
+    font-size: 11px;
+}
+
+.traffic-metric strong {
+    display: block;
+    margin-top: 8px;
+
+    font-size: 21px;
+    font-weight: 700;
+}
+
+.chart-container {
+    min-height: 150px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    border-top: 1px solid var(--border);
+}
+
+.empty-state {
+    text-align: center;
+    color: var(--text-muted);
+}
+
+.empty-state > span {
+    display: block;
+    margin-bottom: 10px;
+
+    font-size: 28px;
+    color: #536783;
+}
+
+.empty-state p {
+    font-size: 12px;
+}
+
+.empty-state small {
+    display: block;
+    margin-top: 7px;
+    font-size: 10px;
+}
+
+.interface-panel h3 {
+    margin-bottom: 20px;
+}
+
+.interface-item {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+
+    padding: 13px 0;
+    border-bottom: 1px solid var(--border);
+
+    font-size: 11px;
+}
+
+.interface-item:last-child {
+    border-bottom: none;
+}
+
+.interface-item span {
+    color: var(--text-secondary);
+}
+
+.interface-item strong {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+
+/* =========================================
+   9. CONTENT GRID
+========================================= */
+
+.content-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+    gap: 16px;
+
+    margin-bottom: 28px;
+}
+
+.content-grid .dashboard-section {
+    margin-bottom: 0;
+}
+
+.text-link {
+    color: #60a5fa;
+    font-size: 11px;
+}
+
+.text-link:hover {
+    color: #93c5fd;
+}
+
+
+/* =========================================
+   10. TABLES
+========================================= */
+
+.table-wrapper {
+    width: 100%;
+    overflow-x: auto;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    white-space: nowrap;
+}
+
+thead {
+    background: rgba(255, 255, 255, 0.025);
+}
+
+th {
+    padding: 12px 14px;
+
+    color: var(--text-muted);
+    font-size: 10px;
+    font-weight: 700;
+    text-align: left;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+td {
+    padding: 14px;
+
+    border-top: 1px solid var(--border);
+
+    color: var(--text-secondary);
+    font-size: 11px;
+}
+
+tbody tr {
+    transition: background 0.15s;
+}
+
+tbody tr:hover {
+    background: rgba(255, 255, 255, 0.025);
+}
+
+.empty-table {
+    padding: 30px 12px;
+    text-align: center;
+    color: var(--text-muted);
+}
+
+
+/* =========================================
+   11. FOOTER
+========================================= */
+
+.footer {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+
+    padding: 20px 0;
+    margin-top: 20px;
+
+    border-top: 1px solid var(--border);
+
+    color: var(--text-muted);
+    font-size: 10px;
+}
+
+
+/* =========================================
+   12. RESPONSIVE
+========================================= */
+
+@media (max-width: 1200px) {
+    .main-content {
+        padding: 25px;
+    }
+
+    .stats-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .content-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+
+@media (max-width: 850px) {
+    .sidebar {
+        width: 70px;
+        min-width: 70px;
+        padding: 20px 10px;
+    }
+
+    .brand {
+        justify-content: center;
+        padding: 0 0 30px;
+    }
+
+    .brand > div:last-child,
+    .nav-label,
+    .nav-item:not(.active) {
+        /* Keep navigation compact on smaller screens */
+    }
+
+    .brand > div:last-child,
+    .sidebar-footer > div,
+    .nav-label {
+        display: none;
+    }
+
+    .nav-item {
+        justify-content: center;
+        padding: 13px 8px;
+        font-size: 0;
+    }
+
+    .nav-item span {
+        font-size: 18px;
+    }
+
+    .sidebar-footer {
+        justify-content: center;
+        padding: 15px 0;
+    }
+
+    .main-content {
+        width: calc(100% - 70px);
+        margin-left: 70px;
+    }
+}
+
+
+@media (max-width: 600px) {
+    .main-content {
+        padding: 20px 14px;
+    }
+
+    .topbar {
+        align-items: flex-start;
+        gap: 15px;
+    }
+
+    .topbar h1 {
+        font-size: 20px;
+    }
+
+    .topbar-right {
+        gap: 10px;
+    }
+
+    .system-time span {
+        display: none;
+    }
+
+    .user-avatar {
+        width: 32px;
+        height: 32px;
+    }
+
+    .stats-grid {
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+    }
+
+    .stat-card {
+        padding: 14px;
+    }
+
+    .stat-value {
+        font-size: 24px;
+    }
+
+    .stat-header {
+        font-size: 10px;
+    }
+
+    .traffic-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .traffic-summary {
+        gap: 25px;
+    }
+
+    .section-heading {
+        align-items: flex-start;
+    }
+
+    .last-updated {
+        text-align: right;
+    }
+
+    .panel {
+        padding: 15px;
+    }
+
+    .footer {
+        flex-direction: column;
+    }
+}

@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Network Security Monitor</title>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='dashboard.css') }}">
+</head>
+
+<body>
+    <div class="app">
+
+        <!-- SIDEBAR -->
+        <aside class="sidebar">
+            <div class="brand">
+                <div class="brand-icon">N</div>
+                <div>
+                    <h2>NetMonitor</h2>
+                    <span>Security Center</span>
+                </div>
+            </div>
+
+            <nav class="navigation">
+                <span class="nav-label">MONITORING</span>
+
+                <a href="#overview" class="nav-item active">
+                    <span>◈</span> Overview
+                </a>
+
+                <a href="#devices" class="nav-item">
+                    <span>▦</span> Devices
+                </a>
+
+                <a href="#traffic" class="nav-item">
+                    <span>⌁</span> Network Traffic
+                </a>
+
+                <a href="#flows" class="nav-item">
+                    <span>⇄</span> Network Flows
+                </a>
+
+                <a href="#ports" class="nav-item">
+                    <span>⌘</span> Port Monitoring
+                </a>
+
+                <a href="#events" class="nav-item">
+                    <span>◉</span> Security Events
+                </a>
+            </nav>
+
+            <div class="sidebar-footer">
+                <span class="connection-indicator"></span>
+                <div>
+                    <strong>Monitoring Service</strong>
+                    <small id="service-status">Waiting for backend</small>
+                </div>
+            </div>
+        </aside>
+
+
+        <!-- MAIN CONTENT -->
+        <main class="main-content">
+
+            <!-- HEADER -->
+            <header class="topbar">
+                <div>
+                    <h1>Network Overview</h1>
+                    <p>Network monitoring and security analysis</p>
+                </div>
+
+                <div class="topbar-right">
+                    <div class="system-time">
+                        <span id="current-date">--</span>
+                        <strong id="current-time">--:--:--</strong>
+                    </div>
+
+                    <div class="user-avatar">AD</div>
+                </div>
+            </header>
+
+
+            <!-- OVERVIEW -->
+            <section id="overview" class="dashboard-section">
+
+                <div class="section-heading">
+                    <div>
+                        <h2>System Overview</h2>
+                        <p>Current network status</p>
+                    </div>
+
+                    <span class="last-updated" id="last-updated">
+                        Last updated: --
+                    </span>
+                </div>
+
+
+                <!-- KPI CARDS -->
+                <div class="stats-grid">
+
+                    <article class="stat-card">
+                        <div class="stat-header">
+                            <span>Total Devices</span>
+                            <span class="stat-icon">▦</span>
+                        </div>
+
+                        <strong class="stat-value" id="total-devices">--</strong>
+                        <small>Registered devices</small>
+                    </article>
+
+
+                    <article class="stat-card">
+                        <div class="stat-header">
+                            <span>Online Devices</span>
+                            <span class="stat-icon green">●</span>
+                        </div>
+
+                        <strong class="stat-value" id="online-devices">--</strong>
+                        <small>Currently reachable</small>
+                    </article>
+
+
+                    <article class="stat-card">
+                        <div class="stat-header">
+                            <span>Unknown Devices</span>
+                            <span class="stat-icon orange">!</span>
+                        </div>
+
+                        <strong class="stat-value" id="unknown-devices">--</strong>
+                        <small>Awaiting approval</small>
+                    </article>
+
+
+                    <article class="stat-card">
+                        <div class="stat-header">
+                            <span>Critical Events</span>
+                            <span class="stat-icon red">▲</span>
+                        </div>
+
+                        <strong class="stat-value" id="critical-events">--</strong>
+                        <small>Recorded critical events</small>
+                    </article>
+
+                </div>
+            </section>
+
+
+            <!-- DEVICES -->
+            <section id="devices" class="dashboard-section panel">
+
+                <div class="section-heading">
+                    <div>
+                        <h2>Device Inventory</h2>
+                        <p>Discovered devices in the monitored network</p>
+                    </div>
+
+                    <span class="section-tag">DEVICES</span>
+                </div>
+
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Hostname</th>
+                                <th>IP Address</th>
+                                <th>MAC Address</th>
+                                <th>Status</th>
+                                <th>Approval</th>
+                                <th>Last Seen</th>
+                            </tr>
+                        </thead>
+
+                        <tbody id="devices-table">
+                            <tr>
+                                <td colspan="6" class="empty-table">
+                                    No device data available
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+            </section>
+
+
+            <!-- TRAFFIC -->
+            <section id="traffic" class="dashboard-section">
+
+                <div class="section-heading">
+                    <div>
+                        <h2>Network Traffic</h2>
+                        <p>Interface traffic statistics</p>
+                    </div>
+
+                    <span class="section-tag">TRAFFIC</span>
+                </div>
+
+
+                <div class="traffic-grid">
+
+                    <article class="panel traffic-panel">
+
+                        <div class="traffic-summary">
+
+                            <div class="traffic-metric">
+                                <span>Download</span>
+                                <strong id="download-speed">-- MB/s</strong>
+                            </div>
+
+                            <div class="traffic-metric">
+                                <span>Upload</span>
+                                <strong id="upload-speed">-- MB/s</strong>
+                            </div>
+
+                        </div>
+
+                        <div class="chart-container" id="traffic-chart">
+                            <div class="empty-state">
+                                <span>⌁</span>
+                                <p>Traffic data is not available</p>
+                                <small>Waiting for collected network statistics</small>
+                            </div>
+                        </div>
+
+                    </article>
+
+
+                    <article class="panel interface-panel">
+                        <h3>Interface Statistics</h3>
+
+                        <div class="interface-item">
+                            <span>Interface</span>
+                            <strong id="network-interface">--</strong>
+                        </div>
+
+                        <div class="interface-item">
+                            <span>Total Bytes Sent</span>
+                            <strong id="total-bytes-sent">--</strong>
+                        </div>
+
+                        <div class="interface-item">
+                            <span>Total Bytes Received</span>
+                            <strong id="total-bytes-received">--</strong>
+                        </div>
+
+                        <div class="interface-item">
+                            <span>Packets Sent</span>
+                            <strong id="packets-sent">--</strong>
+                        </div>
+
+                        <div class="interface-item">
+                            <span>Packets Received</span>
+                            <strong id="packets-received">--</strong>
+                        </div>
+                    </article>
+
+                </div>
+            </section>
+
+
+            <!-- NETWORK FLOWS -->
+            <section id="flows" class="dashboard-section panel">
+
+                <div class="section-heading">
+                    <div>
+                        <h2>Network Flows</h2>
+                        <p>Recent communication between network endpoints</p>
+                    </div>
+
+                    <span class="section-tag">FLOWS</span>
+                </div>
+
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Start Time</th>
+                                <th>Source</th>
+                                <th>Destination</th>
+                                <th>Protocol</th>
+                                <th>Packets</th>
+                                <th>Data Size</th>
+                            </tr>
+                        </thead>
+
+                        <tbody id="flows-table">
+                            <tr>
+                                <td colspan="6" class="empty-table">
+                                    No flow data available
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+            </section>
+
+
+            <!-- EVENTS AND PORTS -->
+            <div class="content-grid">
+
+
+                <!-- SECURITY EVENTS -->
+                <section id="events" class="dashboard-section panel">
+
+                    <div class="section-heading">
+                        <div>
+                            <h2>Recent Security Events</h2>
+                            <p>Latest recorded events</p>
+                        </div>
+
+                        <a href="#events" class="text-link">View all</a>
+                    </div>
+
+                    <div class="table-wrapper">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Time</th>
+                                    <th>Event</th>
+                                    <th>Source IP</th>
+                                    <th>Severity</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+
+                            <tbody id="events-table">
+                                <tr>
+                                    <td colspan="5" class="empty-table">
+                                        No event data available
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                </section>
+
+                <!-- PORT MONITORING -->
+                <section id="ports" class="dashboard-section panel">
+
+                    <div class="section-heading">
+                        <div>
+                            <h2>Open Ports</h2>
+                            <p>Latest port scan results</p>
+                        </div>
+
+                        <span class="section-tag">PORTS</span>
+                    </div>
+
+                    <div class="table-wrapper">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Device</th>
+                                    <th>Port</th>
+                                    <th>Service</th>
+                                    <th>State</th>
+                                </tr>
+                            </thead>
+
+                            <tbody id="ports-table">
+                                <tr>
+                                    <td colspan="4" class="empty-table">
+                                        No port data available
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                </section>
+
+
+            </div>
+
+
+
+            <!-- FOOTER -->
+            <footer class="footer">
+                <span>Network Security Monitor</span>
+                <span>Monitoring Dashboard</span>
+            </footer>
+
+        </main>
+    </div>
+
+
+    <script>
+        function updateClock() {
+            const now = new Date();
+
+            document.getElementById("current-date").textContent =
+                now.toLocaleDateString("vi-VN");
+
+            document.getElementById("current-time").textContent =
+                now.toLocaleTimeString("vi-VN");
+        }
+
+        updateClock();
+        setInterval(updateClock, 1000);
+    </script>
+
+</body>
+
+</html>
