@@ -8,9 +8,10 @@ BASE = Path(__file__).resolve().parent
 DB_PATH = BASE / "netmon.db"
 SCHEMA = BASE / "schema.sql"
 
+
 @contextmanager
 def get_connection():
-    conn = sqlite3.connect(DB_PATH, timeout = 10)
+    conn = sqlite3.connect(DB_PATH, timeout=10)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON")
     try:
@@ -30,6 +31,7 @@ def init_db():
 
 
 # ---------------------------------------------------------------- devices
+
 
 def upsert_device(ip, mac, hostname=None):
     """Insert a device or update it if the MAC already exists.
@@ -53,7 +55,7 @@ def upsert_device(ip, mac, hostname=None):
                                 THEN excluded.hostname ELSE devices.hostname END,
                 last_seen = CURRENT_TIMESTAMP
             """,
-            (hostname, ip, mac)
+            (hostname, ip, mac),
         )
         c.execute(
             "UPDATE devices SET status = 'down' "
@@ -67,7 +69,7 @@ def upsert_device(ip, mac, hostname=None):
 
 
 def set_device_status(device_id, status):
-    #status: 'up' / 'down'. Also update last_seen when 'up'.
+    # status: 'up' / 'down'. Also update last_seen when 'up'.
     with get_connection() as c:
         c.execute(
             """
@@ -77,7 +79,7 @@ def set_device_status(device_id, status):
                                 ELSE last_seen END
             WHERE id = ?
             """,
-            (status, status, device_id)
+            (status, status, device_id),
         )
 
 
@@ -90,9 +92,9 @@ def get_device_by_ip(ip):
                 ORDER BY last_seen DESC
                 LIMIT 1
             """,
-            (ip,)
+            (ip,),
         ).fetchone()
-    return dict(row) if row else None 
+    return dict(row) if row else None
 
 
 def get_devices():
@@ -103,18 +105,20 @@ def get_devices():
     devices = [dict(r) for r in rows]
     devices.sort(key=lambda d: ipaddress.ip_address(d["ip_address"]))
     return devices
-            
-            
+
+
 def mark_device_known(device_id):
     with get_connection() as c:
         c.execute(
             """
                 UPDATE devices SET is_known=1 WHERE id = ?
             """,
-            (device_id,)
+            (device_id,),
         )
 
+
 # ------------------------------------------------------------- ping logs
+
 
 def log_ping(device_id, status, latency_ms=None):
     """status: 'up' / 'down'; latency_ms None on timeout.
@@ -122,8 +126,7 @@ def log_ping(device_id, status, latency_ms=None):
     """
     with get_connection() as c:
         row = c.execute(
-            "SELECT status FROM devices WHERE id = ?",
-            (device_id,)
+            "SELECT status FROM devices WHERE id = ?", (device_id,)
         ).fetchone()
         previous_status = row["status"] if row else None
         if row is None:
@@ -133,7 +136,7 @@ def log_ping(device_id, status, latency_ms=None):
                 INSERT INTO pings_log (device_id, status, latency_ms)
                 VALUES (?, ?, ?)
             """,
-            (device_id, status, latency_ms)
+            (device_id, status, latency_ms),
         )
         # Doesn't call set_device_status cause it opens a second connection
         c.execute(
@@ -144,7 +147,7 @@ def log_ping(device_id, status, latency_ms=None):
                                     ELSE last_seen END
                 WHERE id = ?
             """,
-            (status, status, device_id)
+            (status, status, device_id),
         )
     return previous_status
 
@@ -161,7 +164,7 @@ def get_latest_ping(device_id):
                 ORDER BY id DESC
                 LIMIT 1
             """,
-            (device_id,)
+            (device_id,),
         ).fetchone()
     return dict(row) if row else None
 
@@ -178,31 +181,35 @@ def get_latency_history(device_id, limit=100):
                 ORDER BY id DESC
                 LIMIT ?
             """,
-            (device_id, limit)
+            (device_id, limit),
         ).fetchall()
     return [dict(r) for r in reversed(rows)]
 
 
 # ------------------------------------------------------------------ ports
 
-def save_port_scan(device_id, results, ts = None):
+
+def save_port_scan(device_id, results, ts=None):
     # Results: list of (port_number, proto, state, service).
     ts = ts or datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
-    rows = [(device_id, ts, port, proto, state, service) for port, proto, state, service in results]
+    rows = [
+        (device_id, ts, port, proto, state, service)
+        for port, proto, state, service in results
+    ]
     with get_connection() as c:
         c.executemany(
             """
                 INSERT INTO ports (device_id, ts, port_number, proto, state, service)
                 VALUES (?, ?, ?, ?, ?, ?)
             """,
-            rows
+            rows,
         )
     return len(rows)
 
 
 def get_last_open_ports(device_id):
-    #Used to detect new/closed ports vs. the previous scan.
-    #Maybe will be replaced by get_last_scan() which returns {port: state} for all scanned ports.
+    # Used to detect new/closed ports vs. the previous scan.
+    # Maybe will be replaced by get_last_scan() which returns {port: state} for all scanned ports.
     with get_connection() as c:
         rows = c.execute(
             """
@@ -211,13 +218,13 @@ def get_last_open_ports(device_id):
                 AND state = 'open'
                 AND ts = (SELECT MAX(ts) FROM ports WHERE device_id = ?)
             """,
-            (device_id, device_id)
+            (device_id, device_id),
         ).fetchall()
     return {r["port_number"] for r in rows}
 
 
 def get_last_scan(device_id):
-    #{port_number: state} from the device's latest scan, or None if never scanned.
+    # {port_number: state} from the device's latest scan, or None if never scanned.
     with get_connection() as c:
         rows = c.execute(
             """
@@ -225,7 +232,7 @@ def get_last_scan(device_id):
                 WHERE device_id = ?
                 AND ts = (SELECT MAX(ts) FROM ports WHERE device_id = ?) 
             """,
-            (device_id, device_id)
+            (device_id, device_id),
         ).fetchall()
     if not rows:
         return None
@@ -233,6 +240,7 @@ def get_last_scan(device_id):
 
 
 # ---------------------------------------------------------------- traffic
+
 
 def save_traffic_batch(rows):
     # Rows : list of (iface, bytes_sent, bytes_received, packets_sent, packets_received)
@@ -244,11 +252,11 @@ def save_traffic_batch(rows):
                 INSERT INTO traffic (iface, bytes_sent, bytes_received, packets_sent, packets_received)
                 VALUES (?, ?, ?, ?, ?)
             """,
-            rows
+            rows,
         )
     return len(rows)
 
-    
+
 def get_recent_traffic(iface=None, limit=100):
     query = """
         SELECT ts, iface, bytes_sent, bytes_received, packets_sent, packets_received
@@ -260,7 +268,7 @@ def get_recent_traffic(iface=None, limit=100):
         params.append(iface)
     query += " ORDER BY id DESC LIMIT ?"
     params.append(limit)
-        
+
     with get_connection() as c:
         rows = c.execute(query, params).fetchall()
     return [dict(r) for r in reversed(rows)]
@@ -268,9 +276,9 @@ def get_recent_traffic(iface=None, limit=100):
 
 # ------------------------------------------------------------- data_flows
 
+
 def save_flows(flows):
-    """flows: list of (start_ts, end_ts, src_ip, src_port, dst_ip, dst_port, protocol, packets, bytes)
-    """
+    """flows: list of (start_ts, end_ts, src_ip, src_port, dst_ip, dst_port, protocol, packets, bytes)"""
     if not flows:
         return 0
     with get_connection() as c:
@@ -283,6 +291,7 @@ def save_flows(flows):
             flows,
         )
     return len(flows)
+
 
 def get_top_talkers(minutes=60, limit=10):
     with get_connection() as c:
@@ -342,6 +351,7 @@ def get_portscan_hosts(minutes=10, threshold=30, port_max=32768):
 
 # ----------------------------------------------------------------- events
 
+
 def log_event(type_, severity, message, device_id=None, src_ip=None, dst_ip=None):
     """type_: 'new_device', 'device_down', 'device_up', 'port_open', ...
     severity: 'info' / 'warning' / 'critical'
@@ -396,7 +406,9 @@ def acknowledge_event(event_id):
         updated = cur.rowcount > 0
     return updated
 
+
 # ---------------------------------------------------------------- cleanup
+
 
 def purge_old_data(days=7, event_days=30):
     """Deletes old rows so the database doesn't grow forever.
@@ -445,6 +457,27 @@ def purge_old_data(days=7, event_days=30):
     return deleted
 
 
+def get_recent_flows(limit=20):
+    with get_connection() as c:
+        rows = c.execute(
+            "SELECT * FROM flows ORDER BY id DESC LIMIT ?", (limit,)
+        ).fetchall()
+    return [dict(r) for r in rows]
+
+
+def get_open_ports():
+    """Cổng đang mở theo lần quét mới nhất của mỗi thiết bị."""
+    with get_connection() as c:
+        rows = c.execute("""
+            SELECT d.hostname, d.ip_address, p.port_number, p.proto, p.service, p.state
+            FROM ports p JOIN devices d ON d.id = p.device_id
+            WHERE p.state = 'open'
+              AND p.ts = (SELECT MAX(ts) FROM ports WHERE device_id = p.device_id)
+            ORDER BY d.ip_address, p.port_number
+            """).fetchall()
+    return [dict(r) for r in rows]
+
+
 if __name__ == "__main__":
     init_db()
 
@@ -458,12 +491,12 @@ if __name__ == "__main__":
 
     # 3. log a port scan
     save_port_scan(
-        dev_id, 
+        dev_id,
         [
-            (22,  "tcp", "closed", "ssh"),
-            (80,  "tcp", "open",   "http"),
-            (443, "tcp", "open",   "https"),
-        ]
+            (22, "tcp", "closed", "ssh"),
+            (80, "tcp", "open", "http"),
+            (443, "tcp", "open", "https"),
+        ],
     )
     print("open ports:", get_last_open_ports(dev_id))
 
