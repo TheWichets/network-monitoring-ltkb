@@ -84,3 +84,12 @@ def api_summary():
         "unknown_devices": sum(d["is_known"] == 0 for d in devices),
         "unacked_events": by_sev,
     })
+
+@bp.get("/api/flows")
+def api_flows():
+    return jsonify(db.get_recent_flows(_limit(20, 200)))
+
+
+@bp.get("/api/ports")
+def api_ports():
+    return jsonify(db.get_open_ports())

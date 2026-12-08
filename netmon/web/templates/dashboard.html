@@ -388,21 +388,7 @@
     </div>
 
 
-    <script>
-        function updateClock() {
-            const now = new Date();
-
-            document.getElementById("current-date").textContent =
-                now.toLocaleDateString("vi-VN");
-
-            document.getElementById("current-time").textContent =
-                now.toLocaleTimeString("vi-VN");
-        }
-
-        updateClock();
-        setInterval(updateClock, 1000);
-    </script>
-
+    <script src="{{ url_for('static', filename='dashboard.js') }}"></script>
 </body>
 
 </html>
